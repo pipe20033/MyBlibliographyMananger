@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bibliography Manager</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+    body {
+            font-family: system-ui, -apple-system, sans-serif;
+            color: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 60px 20px;
+
+            /* Imagen de fondo con filtro oscuro encima para que se lea bien el texto */
+            background-image: linear-gradient(rgba(15, 23, 42, 0.78), rgba(15, 23, 42, 0.88)), url('/img/fondo.png');
+            background-size: cover;       /* Cubre toda la pantalla sin deformarse */
+            background-position: center;  /* Centra la imagen */
+            background-attachment: fixed; /* Deja el fondo quieto al hacer scroll */
+        }
+
+
+        .container {
+            width: 100%;
+            max-width: 750px;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.2rem;
+            color: #38bdf8;
+        }
+        form {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 30px;
+            background: #1e293b;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+        input {
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid #334155;
+            background: #0f172a;
+            color: white;
+            flex: 1;
+            font-size: 0.95rem;
+        }
+        input[type="number"] {
+            max-width: 110px; /* Hace más angosto el campo del año */
+        }
+        button {
+            padding: 12px 20px;
+            background: #0284c7;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background: #0369a1;
+        }
+        .card {
+            background: #1e293b;
+            padding: 16px 20px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid #38bdf8;
+        }
+        .delete-btn {
+            background: #ef4444;
+            padding: 8px 14px;
+            font-size: 0.85rem;
+        }
+        .delete-btn:hover {
+            background: #dc2626;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Bibliography Manager</h1>
+        
+        <form id="ref-form">
+            <input type="text" id="title" placeholder="Book or Article Title" required>
+            <input type="text" id="author" placeholder="Author" required>
+            <input type="number" id="year" placeholder="Year" required>
+            <button type="submit">Add</button>
+        </form>
+
+        <div id="ref-list"></div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
