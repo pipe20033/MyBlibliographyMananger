@@ -1,18 +1,33 @@
 const express = require('express');
 const cors = require('cors');
-const sqlite3 = require('sqlite3').verbose();
+const fs = require('fs');
+const initSqlJs = require('sql.js');
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 app.use(express.static('public'));
 
-const db = new sqlite3.Database('./database.db', (err) => {
-  if (err) console.error('Error al abrir la base de datos:', err.message);
-  else console.log('Conectado a la base de datos SQLite.');
-});
+let db;
+const DB_FILE = './database.db';
 
-db.serialize(() => {
+// Función para guardar cambios en el archivo database.db
+function saveDatabase() {
+  const data = db.export();
+  fs.writeFileSync(DB_FILE, Buffer.from(data));
+}
+
+// Inicializar SQLite en JavaScript puro
+async function startServer() {
+  const SQL = await initSqlJs();
+
+  if (fs.existsSync(DB_FILE)) {
+    const fileBuffer = fs.readFileSync(DB_FILE);
+    db = new SQL.Database(fileBuffer);
+  } else {
+    db = new SQL.Database();
+  }
+
   db.run(`
     CREATE TABLE IF NOT EXISTS book_references (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -23,43 +38,58 @@ db.serialize(() => {
     )
   `);
 
-  db.get('SELECT COUNT(*) AS count FROM book_references', (err, row) => {
-    if (row && row.count === 0) {
-      const stmt = db.prepare('INSERT INTO book_references (title, author, year, pdf_url) VALUES (?, ?, ?, ?)');
-      stmt.run('The Practice of Programming', 'Brian W. Kernighan, Rob Pike', 1999, '/pdfs/practice-of-programming.pdf');
-      stmt.run('Coders at Work', 'Peter Seibel', 2009, '/pdfs/coders-at-work.pdf');
-      stmt.run('Programming Pearls', 'Jon Bentley', 1986, '/pdfs/programming-pearls.pdf');
-      stmt.finalize();
-      console.log('Tus 3 libros favoritos cargados en la base de datos.');
-    }
-  });
-});
+  const countResult = db.exec('SELECT COUNT(*) AS count FROM book_references');
+  const count = countResult[0].values[0][0];
 
-app.get('/api/references', (req, res) => {
-  db.all('SELECT * FROM book_references ORDER BY id DESC', [], (err, rows) => {
-    if (err) return res.status(500).json({ error: err.message });
+  if (count === 0) {
+    db.run(
+      'INSERT INTO book_references (title, author, year, pdf_url) VALUES (?, ?, ?, ?), (?, ?, ?, ?), (?, ?, ?, ?)',
+      [
+        'The Practice of Programming', 'Brian W. Kernighan, Rob Pike', 1999, '/pdfs/practice-of-programming.pdf',
+        'Coders at Work', 'Peter Seibel', 2009, '/pdfs/coders-at-work.pdf',
+        'Programming Pearls', 'Jon Bentley', 1986, '/pdfs/programming-pearls.pdf'
+      ]
+    );
+    saveDatabase();
+    console.log('Tus 3 libros favoritos cargados en la base de datos.');
+  }
+
+  // OBTENER todas las referencias
+  app.get('/api/references', (req, res) => {
+    const result = db.exec('SELECT * FROM book_references ORDER BY id DESC');
+    if (result.length === 0) return res.json([]);
+
+    const columns = result[0].columns;
+    const rows = result[0].values.map(row => {
+      const obj = {};
+      columns.forEach((col, i) => (obj[col] = row[i]));
+      return obj;
+    });
     res.json(rows);
   });
-});
 
-app.post('/api/references', (req, res) => {
-  const { title, author, year, pdf_url } = req.body;
-  const sql = 'INSERT INTO book_references (title, author, year, pdf_url) VALUES (?, ?, ?, ?)';
-  
-  db.run(sql, [title, author, year, pdf_url || null], function (err) {
-    if (err) return res.status(500).json({ error: err.message });
-    res.status(201).json({ id: this.lastID, title, author, year, pdf_url });
+  // AGREGAR una nueva referencia
+  app.post('/api/references', (req, res) => {
+    const { title, author, year, pdf_url } = req.body;
+    db.run(
+      'INSERT INTO book_references (title, author, year, pdf_url) VALUES (?, ?, ?, ?)',
+      [title, author, year, pdf_url || null]
+    );
+    saveDatabase();
+    res.status(201).json({ title, author, year, pdf_url });
   });
-});
 
-app.delete('/api/references/:id', (req, res) => {
-  db.run('DELETE FROM book_references WHERE id = ?', [req.params.id], function (err) {
-    if (err) return res.status(500).json({ error: err.message });
+  // ELIMINAR una referencia
+  app.delete('/api/references/:id', (req, res) => {
+    db.run('DELETE FROM book_references WHERE id = ?', [req.params.id]);
+    saveDatabase();
     res.status(204).send();
   });
-});
 
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`Servidor corriendo en el puerto ${PORT}`);
-});
+  const PORT = process.env.PORT || 3000;
+  app.listen(PORT, () => {
+    console.log(`Servidor corriendo en el puerto ${PORT}`);
+  });
+}
+
+startServer();
