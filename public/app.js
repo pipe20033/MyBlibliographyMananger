@@ -11,7 +11,8 @@ async function loadReferences() {
                 <strong>${ref.title}</strong> - ${ref.author} (${ref.year})
             </div>
             <div style="display: flex; gap: 8px;">
-                 ${ref.pdf_url ? `<a href="${ref.pdf_url}" target="_blank" style="background: #10b981; color: white; padding: 8px 14px; border-radius: 6px; text-decoration: none; font-size: 0.85rem; font-weight: bold;">Read PDF</a>` : ''}
+                ${ref.pdf_url ? `<a href="${ref.pdf_url}" target="_blank" style="background: #10b981; color: white; padding: 8px 14px; border-radius: 6px; text-decoration: none; font-size: 0.85rem; font-weight: bold;">Read PDF</a>` : ''}
+                <button class="delete-btn" onclick="deleteReference(${ref.id})">Delete</button>
             </div>
         </div>
     `).join('');
